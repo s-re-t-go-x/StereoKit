@@ -1,0 +1,61 @@
+{
+  "auto_pin_new_tab_groups": false,
+  "bookmark_bar": {
+    "show_tab_groups": false
+  },
+  "brave": {
+    "ai_chat": {
+      "context_menu_enabled": false,
+      "show_toolbar_button": false,
+      "storage_enabled": false,
+      "tab_organization_enabled": false
+    },
+    "autocomplete_enabled": false,
+    "autofill_private_windows": false,
+    "brave_ads": {
+      "sponsored": {
+        "enabled": false
+      }
+    },
+    "brave_vpn": {
+      "show_button": false
+    },
+    "enable_media_router_on_restart": false,
+    "enable_window_closing_confirm": false,
+    "new_tab_page": {
+      "show_background_image": false,
+      "show_brave_vpn": false,
+      "show_rewards": false,
+      "show_stats": false,
+      "show_together": false,
+      "shows_options": 2
+    },
+    "rewards": {
+      "show_brave_rewards_button_in_location_bar": false
+    },
+    "shields": {
+      "advanced_view_enabled": false,
+      "stats_badge_visible": false
+    },
+    "show_side_panel_button": false,
+    "speedreader": {
+      "feature_enabled": false
+    },
+    "today": {
+      "should_show_toolbar_button": false
+    },
+    "wallet": {
+      "show_wallet_icon_on_toolbar": false
+    },
+    "wayback_machine_enabled": false,
+    "web_view_rounded_corners": false,
+    "webcompat": {
+      "report": {
+        "enable_save_contact_info": false
+      }
+    }
+  },
+  "browser": {
+    "split_view_drag_and_drop_enabled": false
+  }
+}

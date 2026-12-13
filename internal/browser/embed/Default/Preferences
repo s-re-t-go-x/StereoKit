@@ -1,0 +1,72 @@
+{
+  "accessibility": {
+    "captions": {
+      "headless_caption_enabled": false
+    }
+  },
+  "autofill": {
+    "autofill_ai": {
+      "opt_in_status": {}
+    },
+    "credit_card_enabled": false,
+    "email_verification_enabled": false,
+    "payment_card_benefits": false,
+    "payment_cvc_storage": false,
+    "profile_enabled": false
+  },
+  "background_mode": {
+    "enabled": false
+  },
+  "bookmark_bar": {
+    "show_on_all_tabs": false,
+    "visibility_state": 1
+  },
+  "browser": {
+    "enable_spellchecking": false
+  },
+  "credentials_enable_automatic_passkey_upgrades": false,
+  "credentials_enable_autosignin": false,
+  "credentials_enable_service": false,
+  "download": {
+    "prompt_for_download": true
+  },
+  "enable_do_not_track": true,
+  "intl": {
+    "accept_languages": "zh-TW,zh-CN,zh",
+    "selected_languages": "zh-TW,zh-CN,zh"
+  },
+  "net": {
+    "network_prediction_options": 0
+  },
+  "payments": {
+    "can_make_payment_enabled": false
+  },
+  "profile": {
+    "default_content_setting_values": {
+      "popups": 1
+    },
+    "name": "立体音 01"
+  },
+  "search": {
+    "suggest_enabled": false
+  },
+  "settings": {
+    "force_google_safesearch": false
+  },
+  "signin": {
+    "allowed": false,
+    "allowed_on_next_startup": false
+  },
+  "skills": {
+    "enabled": false
+  },
+  "spellcheck": {
+    "dictionaries": [],
+    "dictionary": "",
+    "use_spelling_service": false
+  },
+  "vertical_tabs": {
+    "collapsed_state": false,
+    "uncollapsed_width": 240
+  }
+}

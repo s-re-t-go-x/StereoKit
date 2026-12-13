@@ -1,0 +1,25 @@
+{
+  "edge_copilot": {
+    "copilot_new_tab_page_enabled_consumer_state": {
+      "Default": {
+        "enabled": false
+      }
+    }
+  },
+  "edge_copilot_mode_enabled_state": {
+    "Default": {
+      "enabled": false
+    }
+  },
+  "fre": {
+    "has_first_visible_browser_session_completed": true,
+    "oem_bookmarks_set": true
+  },
+  "ie_react": {
+    "has_done_one_time_ie_import": true
+  },
+  "platform_experiences_helper": {
+    "should_use_notification_text": false,
+    "show_notifications": false
+  }
+}

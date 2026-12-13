@@ -1,0 +1,58 @@
+{
+  "ai_settings": {
+    "chat_callout_dismissed": true,
+    "chat_panel_pinned": false,
+    "chat_toolbar_button_enabled": false,
+    "recommended_actions_enabled": false
+  },
+  "bookmark_bar": {
+    "pin_on_ntp": true,
+    "user_manually_set": true
+  },
+  "close_tab": {
+    "last_tab_closes_window": false,
+    "notify_tabs_opening": false
+  },
+  "default_browser": {
+    "check_state_always": false
+  },
+  "mousegesture": {
+    "enabled": false
+  },
+  "newtab": {
+    "open_bookmarks_with_newtab": true
+  },
+  "quick_search_widget": {
+    "enabled": false
+  },
+  "quicksearch": {
+    "enabled": false
+  },
+  "search": {
+    "show_multiple_engines": {
+      "enabled": false
+    }
+  },
+  "sidebars": {
+    "always_visible": false,
+    "enable_hands_off": false,
+    "slide_in_on_hover": true,
+    "state": {
+      "pinned": false
+    }
+  },
+  "splitview": {
+    "default_connection": false
+  },
+  "toolbox": {
+    "slim_mode_enabled": false
+  },
+  "whale": {
+    "uninstalled_default_extensions": [
+      "nmdpmoaagfemfffpbmgmnjbefpkkpbpe",
+      "cdmndoffngimeoghpejdfnjkginocmek",
+      "loboidpmlojcalnkgelcncghllmkiico",
+      "pgbmogfigpngnbilikhdjphemfpdmnhl"
+    ]
+  }
+}

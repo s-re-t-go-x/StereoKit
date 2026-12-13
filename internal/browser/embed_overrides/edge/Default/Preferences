@@ -1,0 +1,47 @@
+{
+  "alternate_error_pages": {
+    "enabled": false
+  },
+  "browser": {
+    "enable_text_prediction_v2": false,
+    "show_discover_toolbar_button": false,
+    "show_downloads_hub_pinned": false,
+    "show_toolbar_edge_generic_sidebar_button": false,
+    "show_toolbar_performance_center_button": 16,
+    "show_toolbar_vertical_tabs_button": true
+  },
+  "credentials_enable_autofill_passwords": false,
+  "edge": {
+    "compose_inline_enabled": false,
+    "perf_center": {
+      "performance_detector": false
+    },
+    "profile_sso_option": 2,
+    "sleeping_tabs": {
+      "enabled": false
+    }
+  },
+  "edge_rewards": {
+    "show": false
+  },
+  "edge_shopping_assistant_enabled": false,
+  "edge_tab_services_enabled": false,
+  "guided_switch": {
+    "enabled": false
+  },
+  "local_browser_data_share": {
+    "enabled": false,
+    "pin_recommendations_eligible": false
+  },
+  "profile": {
+    "default_content_setting_values": {
+      "notifications": 2
+    }
+  },
+  "resolve_navigation_errors_use_web_service": {
+    "enabled": false
+  },
+  "visual_search": {
+    "enabled": false
+  }
+}

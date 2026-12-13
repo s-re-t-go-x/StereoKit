@@ -1,0 +1,58 @@
+{
+   "checksum": "90c3f2e65a33611faab08de73f38630a",
+   "roots": {
+      "bookmark_bar": {
+         "children": [ {
+            "date_added": "13441375958120315",
+            "date_last_used": "13441376241945700",
+            "guid": "cf1628c4-576c-4f9e-85db-6b44518f5e22",
+            "id": "5",
+            "meta_info": {
+               "power_bookmark_meta": ""
+            },
+            "name": "Facebook - 登入或註冊",
+            "type": "url",
+            "url": "https://www.facebook.com/"
+         }, {
+            "date_added": "13441375976015314",
+            "date_last_used": "0",
+            "guid": "a3d35fb9-fefb-41ba-a834-7f38243a0aa9",
+            "id": "6",
+            "meta_info": {
+               "power_bookmark_meta": ""
+            },
+            "name": "YouTube",
+            "type": "url",
+            "url": "https://www.youtube.com/"
+         } ],
+         "date_added": "13441375903408903",
+         "date_last_used": "0",
+         "date_modified": "13441375976015314",
+         "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
+         "id": "1",
+         "name": "書籤列",
+         "type": "folder"
+      },
+      "other": {
+         "children": [  ],
+         "date_added": "13441375903408903",
+         "date_last_used": "0",
+         "date_modified": "13441375958120315",
+         "guid": "82b081ec-3dd3-529c-8475-ab6c344590dd",
+         "id": "2",
+         "name": "其他書籤",
+         "type": "folder"
+      },
+      "synced": {
+         "children": [  ],
+         "date_added": "13441375903408903",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "4cf2e351-0e85-532b-bb37-df045d8f8d0f",
+         "id": "3",
+         "name": "行動版書籤",
+         "type": "folder"
+      }
+   },
+   "version": 1
+}

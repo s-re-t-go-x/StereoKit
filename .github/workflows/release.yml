@@ -1,0 +1,307 @@
+name: Build & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（不含 v 前缀，如 1.0.0；留空则读取 cmd/stereo-kit/app.manifest）'
+        required: false
+        type: string
+      publish_release:
+        description: '是否同时创建 GitHub Release（默认仅上传构建产物，防止误覆写已有标签）'
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: '标记为 Pre-release（预览版）'
+        required: false
+        default: false
+        type: boolean
+      notes:
+        description: '自定义更新说明（留空则自动生成 Release Notes）'
+        required: false
+        default: ''
+        type: string
+      overwrite_release:
+        description: '若目标标签 Release 已存在，是否允许覆盖附件（默认禁止）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      publish: ${{ steps.meta.outputs.publish }}
+      artifact_name: StereoKit-${{ steps.meta.outputs.version }}-windows-amd64
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+          check-latest: false
+
+      - name: Resolve and validate version
+        id: meta
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish_release }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          [xml]$manifest = Get-Content -Path "cmd/stereo-kit/app.manifest" -Raw -Encoding utf8
+          $manifestRaw = ([string]$manifest.assembly.assemblyIdentity.version).Trim()
+          if ([string]::IsNullOrEmpty($manifestRaw)) {
+            Write-Output "::error::Missing assemblyIdentity version in cmd/stereo-kit/app.manifest."
+            exit 1
+          }
+          $manifestVersion = $manifestRaw -replace '^(\d+\.\d+\.\d+)\.0$', '$1'
+
+          $rawInput = ([string]$env:INPUT_VERSION) -replace '\s+', ''
+          $rawInput = $rawInput -replace '^[vV]', ''
+          $version = if ([string]::IsNullOrEmpty($rawInput)) { $manifestVersion } else { $rawInput }
+
+          if ($version -notmatch '^[0-9A-Za-z._-]+$') {
+            Write-Output "::error::Invalid version string: $version"
+            exit 1
+          }
+
+          $tagName = "v$version"
+          $isPrerelease = if ($env:INPUT_PRERELEASE -eq "true" -or $version.Contains("-")) { "true" } else { "false" }
+          $shouldPublish = if ($env:INPUT_PUBLISH -eq "true") { "true" } else { "false" }
+
+          @(
+            "version=$version"
+            "tag=$tagName"
+            "prerelease=$isPrerelease"
+            "publish=$shouldPublish"
+          ) | Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8NoBOM
+
+          Write-Output "Resolved version=$version, tag=$tagName, prerelease=$isPrerelease, publish=$shouldPublish"
+
+      - name: Verify embedded manifest resource (.syso)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "cmd/stereo-kit/resource_windows.syso")) {
+            go run cmd/stereo-kit/gen_syso.go
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Static checks (go vet)
+        shell: pwsh
+        run: |
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet -tags mygo_noinspector ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Vulnerability check (govulncheck)
+        shell: pwsh
+        run: |
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run unit and headless UI tests
+        shell: pwsh
+        run: |
+          go test -count=1 ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build and package release artifacts
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG_NAME: ${{ steps.meta.outputs.tag }}
+        run: |
+          if (Test-Path dist) {
+            Remove-Item -Recurse -Force dist
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          go build -trimpath -tags mygo_noinspector -ldflags "-s -w -H=windowsgui -X github.com/egoist/mygo.production=1" -o dist/StereoKit.exe ./cmd/stereo-kit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $exe = Get-Item dist/StereoKit.exe
+          if ($exe.Length -ge 20MB) {
+            Write-Error "StereoKit.exe exceeded 20 MB limit: $($exe.Length) bytes"
+            exit 1
+          }
+
+          $zipName = "StereoKit-$($env:VERSION)-windows-amd64.zip"
+          $zipPath = "dist/$zipName"
+          Compress-Archive -Path dist/StereoKit.exe -DestinationPath $zipPath -Force
+
+          $exeHash = (Get-FileHash dist/StereoKit.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          $distDir = (Resolve-Path dist).Path
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+          $buildInfo = [ordered]@{
+            project = "stereo-kit"
+            version = $env:VERSION
+            tag = $env:TAG_NAME
+            ref = $env:GITHUB_REF_NAME
+            commit = $env:GITHUB_SHA
+            go_version = (go version)
+            built_at_utc = (Get-Date).ToUniversalTime().ToString("o")
+            exe_sha256 = $exeHash
+            exe_bytes = $exe.Length
+            zip_file = $zipName
+            zip_sha256 = $zipHash
+          } | ConvertTo-Json -Depth 4
+          $buildInfoText = ($buildInfo -replace "`r`n", "`n").TrimEnd("`n") + "`n"
+          [System.IO.File]::WriteAllText((Join-Path $distDir "build-info.json"), $buildInfoText, $utf8NoBom)
+
+          $sumsText = "$exeHash  StereoKit.exe`n$zipHash  $zipName`n"
+          [System.IO.File]::WriteAllText((Join-Path $distDir "SHA256SUMS.txt"), $sumsText, $utf8NoBom)
+
+          Get-ChildItem dist
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: StereoKit-${{ steps.meta.outputs.version }}-windows-amd64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TAG_NAME: ${{ needs.build.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
+          CUSTOM_NOTES: ${{ inputs.notes }}
+          INPUT_OVERWRITE: ${{ inputs.overwrite_release }}
+        run: |
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          $v = $env:VERSION
+          $customNotes = ([string]$env:CUSTOM_NOTES).Trim()
+          $notesLines = @()
+          if (-not [string]::IsNullOrEmpty($customNotes)) {
+            $notesLines += $customNotes
+            $notesLines += ""
+          }
+          $notesLines += @(
+            "### 下载说明（v$v）"
+            ""
+            "| 产物 | 适用平台 | 说明 |"
+            "| :--- | :--- | :--- |"
+            "| ``StereoKit.exe`` | Windows 10/11 (x64 / amd64) | 单文件免安装主程序，双击直接运行（零 WebView2 / .NET / 运行时依赖） |"
+            "| ``StereoKit-$v-windows-amd64.zip`` | Windows 10/11 (x64 / amd64) | ``StereoKit.exe`` 压缩包，适合下载归档或统一校验分发 |"
+            "| ``build-info.json`` | 构建元数据 | 包含版本、Commit SHA、Go 版本、构建时间与产物 SHA-256 摘要 |"
+            "| ``SHA256SUMS.txt`` | 校验文件 | ``StereoKit.exe`` 与压缩包的 SHA-256 校验值 |"
+            ""
+            "> **使用提示**：本工具仅适用于 Windows x64（针对 VoiceMeeter Banana），无需以管理员身份直接启动；修改系统声音端点或关闭独占模式时会按需弹窗提权。"
+            ""
+          )
+          $notesText = ($notesLines -join "`n")
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText($notesFile, $notesText, $utf8NoBom)
+
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          $refsRaw = (& gh api "repos/$($env:GITHUB_REPOSITORY)/git/matching-refs/tags/$($env:TAG_NAME)" 2>&1 | Out-String)
+          $refsCode = $LASTEXITCODE
+          if ($refsCode -ne 0) {
+            $ErrorActionPreference = $prevEap
+            Write-Output "::error::Failed to verify remote tags via gh api (exit $refsCode): $refsRaw"
+            exit $refsCode
+          }
+          $refsList = @()
+          if (-not [string]::IsNullOrWhiteSpace($refsRaw)) {
+            $parsedRefs = $refsRaw | ConvertFrom-Json
+            if ($null -ne $parsedRefs) {
+              $refsList = @($parsedRefs)
+            }
+          }
+          $exactRef = $refsList | Where-Object { $_ -and $_.ref -eq "refs/tags/$($env:TAG_NAME)" } | Select-Object -First 1
+          if ($exactRef -and $exactRef.object) {
+            $tagSha = [string]$exactRef.object.sha
+            $objType = [string]$exactRef.object.type
+            for ($hop = 0; $hop -lt 5 -and $objType -eq "tag" -and -not [string]::IsNullOrEmpty($tagSha); $hop++) {
+              $tagRaw = (& gh api "repos/$($env:GITHUB_REPOSITORY)/git/tags/$tagSha" 2>&1 | Out-String)
+              $tagCode = $LASTEXITCODE
+              if ($tagCode -ne 0) {
+                $ErrorActionPreference = $prevEap
+                Write-Output "::error::Failed to resolve annotated tag $tagSha via gh api (exit $tagCode): $tagRaw"
+                exit $tagCode
+              }
+              $tagObj = $tagRaw | ConvertFrom-Json
+              if ($null -eq $tagObj -or $null -eq $tagObj.object) {
+                $ErrorActionPreference = $prevEap
+                Write-Output "::error::Unexpected tag payload returned for $tagSha."
+                exit 1
+              }
+              $tagSha = [string]$tagObj.object.sha
+              $objType = [string]$tagObj.object.type
+            }
+            if (-not [string]::IsNullOrEmpty($tagSha) -and $tagSha -ne $env:GITHUB_SHA) {
+              $ErrorActionPreference = $prevEap
+              Write-Output "::error::Remote tag $($env:TAG_NAME) points to $tagSha, which does not match built commit $($env:GITHUB_SHA)."
+              exit 1
+            }
+          }
+
+          $null = & gh release view $env:TAG_NAME --repo $env:GITHUB_REPOSITORY 2>&1
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
+
+          $files = @(Get-ChildItem -Path dist -File | ForEach-Object { $_.FullName })
+          if ($files.Count -eq 0) {
+            Write-Output "::error::No release files found in dist/."
+            exit 1
+          }
+          if ($releaseExists) {
+            if ($env:INPUT_OVERWRITE -eq "true") {
+              & gh release upload $env:TAG_NAME @files --repo $env:GITHUB_REPOSITORY --clobber
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            } else {
+              Write-Output "::error::Release $($env:TAG_NAME) already exists. Bump version or explicitly enable overwrite_release."
+              exit 1
+            }
+          } else {
+            $ghArgs = @("release", "create", $env:TAG_NAME) + $files + @(
+              "--repo", $env:GITHUB_REPOSITORY,
+              "--target", $env:GITHUB_SHA,
+              "--title", "StereoKit v$v",
+              "--notes-file", $notesFile
+            )
+            if ([string]::IsNullOrEmpty($customNotes)) {
+              $ghArgs += "--generate-notes"
+            }
+            if ($env:IS_PRERELEASE -eq "true") {
+              $ghArgs += "--prerelease"
+            }
+            & gh @ghArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

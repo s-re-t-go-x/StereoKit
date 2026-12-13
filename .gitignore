@@ -1,0 +1,14 @@
+/StereoKit.exe
+*.exe~
+/dist/
+/build/
+/.mygo/
+*.log
+*.tmp
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12

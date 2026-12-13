@@ -1,0 +1,13 @@
+{
+  "dpi": {
+    "aware_mode": {
+      "enabled": true
+    }
+  },
+  "profile": {
+    "close_default_profile_window": false
+  },
+  "taskbar": {
+    "profile_badge_enabled": false
+  }
+}

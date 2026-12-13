@@ -1,0 +1,27 @@
+{
+  "browser": {
+    "enabled_labs_experiments": [
+      "enable-webrtc-allow-input-volume-adjustment@2",
+      "chrome-wide-echo-cancellation@2"
+    ],
+    "hovercard": {
+      "memory_usage_disable_migration_complete": true,
+      "memory_usage_enabled": false
+    }
+  },
+  "feature_notifications_enabled": false,
+  "intl": {
+    "app_locale": "zh-TW"
+  },
+  "optimization_guide": {
+    "on_device_foundational_model_user_settings": false
+  },
+  "performance_tuning": {
+    "discard_ring_treatment": {
+      "enabled": false
+    },
+    "intervention_notification": {
+      "enabled": false
+    }
+  }
+}
